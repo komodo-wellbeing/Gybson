@@ -3,10 +3,14 @@ import { logger } from '../lib/logging';
 import _ from 'lodash';
 import { WhereResolver } from './WhereResolver';
 import { OrderBy, Paginate } from '../../TypeTruth/TypeTruth';
-import { QueryBuilder, Transaction } from 'knex';
-import { Connection as PGConn } from 'pg';
-import { Connection as MySQLConn } from 'promise-mysql';
-type Connection = PGConn | MySQLConn;
+import { Knex } from 'knex';
+type QueryBuilder = Knex.QueryBuilder;
+type Transaction = Knex.Transaction;
+type Connection = { query: (...args: any[]) => any };
+// knex needs the callback connection. mysql2/promise (and promise-mysql) wrap it as `.connection`
+// and ignore knex's callback, so a wrapped connection would hang. pg's Client has an unrelated `.connection`.
+const driverConnection = (c: Connection): Connection =>
+    engine() !== 'pg' && 'connection' in c ? (c.connection as Connection) : c;
 
 export abstract class SQLQueryBuilder<
     TblRow,
@@ -15,7 +19,7 @@ export abstract class SQLQueryBuilder<
     TblOrderBy extends OrderBy,
     TblPaginate extends Paginate,
     RequiredTblRow,
-    PartialTblRow = Partial<TblRow>
+    PartialTblRow = Partial<TblRow>,
 > {
     private readonly tableName: string;
     private readonly tableAlias: string;
@@ -77,7 +81,7 @@ export abstract class SQLQueryBuilder<
         const { keys, orderBy } = params;
 
         // get the key columns to load on
-        const columns = Object.keys(keys[0]);
+        const columns = Object.keys(keys[0] as object);
 
         // Need to make sure order of values matches order of columns in WHERE i.e. { user_id: 3, post_id: 5 } -> [3, 5]
         const loadValues = keys.map<(string | number)[]>((k) => {
@@ -124,11 +128,13 @@ export abstract class SQLQueryBuilder<
      * make use of the tuple style WHERE IN clause i.e. WHERE (user_id, post_id) IN ((1,2), (2,3))
      * @param params.keys - the load key i.e. { user_id: 3, post_id: 5 }[]
      */
-    protected async byCompoundColumnLoader(params: { keys: readonly PartialTblRow[] }): Promise<(TblRow | null)[]> {
+    protected async byCompoundColumnLoader(params: {
+        keys: readonly PartialTblRow[];
+    }): Promise<(TblRow | null)[]> {
         const { keys } = params;
 
         // get the key columns to load on
-        const columns = Object.keys(keys[0]);
+        const columns = Object.keys(keys[0] as object);
 
         // Need to make sure order of values matches order of columns in WHERE i.e. { user_id: 3, post_id: 5 } -> [3, 5]
         const loadValues = keys.map<(string | number)[]>((k) => {
@@ -163,7 +169,9 @@ export abstract class SQLQueryBuilder<
         // map rows back to key order
         return sortKeys.map((k) => {
             if (keyed[k]) return keyed[k];
-            logger().debug(`Missing row for ${this.tableName}, columns: ${columns.join(':')}, key: ${k}`);
+            logger().debug(
+                `Missing row for ${this.tableName}, columns: ${columns.join(':')}, key: ${k}`,
+            );
             return null;
         });
     }
@@ -226,7 +234,7 @@ export abstract class SQLQueryBuilder<
                     );
             }
         }
-        if (connection) query.connection(connection);
+        if (connection) query.connection(driverConnection(connection));
 
         logger().debug('Executing findMany: %s', query.toSQL().sql);
         return query;
@@ -296,7 +304,7 @@ export abstract class SQLQueryBuilder<
                 .onDuplicateUpdate(...columnsToUpdate);
         }
 
-        if (connection) query.connection(connection);
+        if (connection) query.connection(driverConnection(connection));
         if (transact) query.transacting(transact);
 
         logger().debug('Executing upsert: %s with values: %j', query.toSQL().sql, insertRows);
@@ -331,7 +339,7 @@ export abstract class SQLQueryBuilder<
 
         let query = knex()(this.tableName).insert(values);
         if (engine() === 'pg') query.returning(this.primaryKey);
-        if (connection) query.connection(connection);
+        if (connection) query.connection(driverConnection(connection));
         if (transact) query.transacting(transact);
 
         logger().debug('Executing insert: %s with values: %j', query.toSQL().sql, values);
@@ -347,10 +355,15 @@ export abstract class SQLQueryBuilder<
      * Deletes all rows matching conditions i.e. WHERE a = 1 AND b = 2;
      * @param params
      */
-    public async softDelete(params: { transact?: Transaction; connection?: Connection; where: TblWhere }) {
+    public async softDelete(params: {
+        transact?: Transaction;
+        connection?: Connection;
+        where: TblWhere;
+    }) {
         const { where, transact, connection } = params;
         if (!this.hasSoftDelete) throw new Error(`Cannot soft delete for table: ${this.tableName}`);
-        if (Object.keys(where).length < 1) throw new Error('Must have at least one where condition');
+        if (Object.keys(where as object).length < 1)
+            throw new Error('Must have at least one where condition');
 
         const query = knex()(this.aliasedTable);
 
@@ -370,7 +383,7 @@ export abstract class SQLQueryBuilder<
         });
 
         if (transact) query.transacting(transact);
-        if (connection) query.connection(connection);
+        if (connection) query.connection(driverConnection(connection));
 
         logger().debug('Executing soft delete: %s', query.toSQL().sql);
 
@@ -382,11 +395,18 @@ export abstract class SQLQueryBuilder<
      * Deletes all rows matching conditions i.e. WHERE a = 1 AND b = 2;
      * @param params
      */
-    public async delete(params: { transact?: Transaction; connection?: Connection; where: TblWhere }) {
+    public async delete(params: {
+        transact?: Transaction;
+        connection?: Connection;
+        where: TblWhere;
+    }) {
         const { where, transact, connection } = params;
         if (this.hasSoftDelete)
-            logger().warn(`Running delete for table: "${this.tableName}" which has a soft delete column`);
-        if (Object.keys(where).length < 1) throw new Error('Must have at least one where condition');
+            logger().warn(
+                `Running delete for table: "${this.tableName}" which has a soft delete column`,
+            );
+        if (Object.keys(where as object).length < 1)
+            throw new Error('Must have at least one where condition');
 
         const query = knex()(this.tableName).del();
 
@@ -398,7 +418,7 @@ export abstract class SQLQueryBuilder<
             tableName: this.tableName,
             tableAlias: this.tableName,
         });
-        if (connection) query.connection(connection);
+        if (connection) query.connection(driverConnection(connection));
         if (transact) query.transacting(transact);
 
         logger().debug('Executing delete: %s', query.toSQL().sql);
@@ -417,8 +437,10 @@ export abstract class SQLQueryBuilder<
         where: TblWhere;
     }) {
         const { values, transact, connection, where } = params;
-        if (Object.keys(values).length < 1) throw new Error('Must have at least one updated column');
-        if (Object.keys(where).length < 1) throw new Error('Must have at least one where condition');
+        if (Object.keys(values as object).length < 1)
+            throw new Error('Must have at least one updated column');
+        if (Object.keys(where as object).length < 1)
+            throw new Error('Must have at least one where condition');
 
         // @ts-ignore - PartialTblRow extends object
         // Note cannot use col aliases as PG does not support on update
@@ -431,10 +453,15 @@ export abstract class SQLQueryBuilder<
             tableName: this.tableName,
             tableAlias: this.tableAlias,
         });
-        if (connection) query.connection(connection);
+        if (connection) query.connection(driverConnection(connection));
         if (transact) query.transacting(transact);
 
-        logger().debug('Executing update: %s with conditions %j and values %j', query.toSQL().sql, where, values);
+        logger().debug(
+            'Executing update: %s with conditions %j and values %j',
+            query.toSQL().sql,
+            where,
+            values,
+        );
 
         return query;
     }

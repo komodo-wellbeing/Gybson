@@ -346,3 +346,5 @@ coverage/
 *.map
 .DS_Store
 /test/Gen/*.ts
+/test/Gen/runtime/
+/test/Gen/check-*/

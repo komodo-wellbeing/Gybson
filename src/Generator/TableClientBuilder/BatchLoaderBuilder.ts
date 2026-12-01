@@ -6,7 +6,10 @@ export class BatchLoaderBuilder {
      * Get the loader configuration for a column combination
      * @param params
      */
-    public static getLoadParams(params: { loadColumns: ColumnDefinition[]; softDeleteColumn?: ColumnDefinition }) {
+    public static getLoadParams(params: {
+        loadColumns: ColumnDefinition[];
+        softDeleteColumn?: ColumnDefinition;
+    }) {
         const { loadColumns: columns, softDeleteColumn } = params;
 
         const colNames = columns.map((col) => col.columnName);
@@ -37,9 +40,8 @@ export class BatchLoaderBuilder {
         softDeleteColumn?: ColumnDefinition;
     }): string {
         const { rowTypeName, softDeleteColumn } = params;
-        const { loadKeyType, methodParamType, methodParamSpread, loaderName } = BatchLoaderBuilder.getLoadParams(
-            params,
-        );
+        const { loadKeyType, methodParamType, methodParamSpread, loaderName } =
+            BatchLoaderBuilder.getLoadParams(params);
 
         return `
                  private readonly by${loaderName}Loader = new DataLoader<{ ${loadKeyType} }, ${rowTypeName} | null>(keys => {
@@ -67,9 +69,8 @@ export class BatchLoaderBuilder {
         orderByTypeName: string;
     }): string {
         const { rowTypeName, softDeleteColumn, orderByTypeName } = params;
-        const { loadKeyType, methodParamType, methodParamSpread, loaderName } = BatchLoaderBuilder.getLoadParams(
-            params,
-        );
+        const { loadKeyType, methodParamType, methodParamSpread, loaderName } =
+            BatchLoaderBuilder.getLoadParams(params);
 
         return `
                 private readonly by${loaderName}Loader = new DataLoader<{ ${loadKeyType} orderBy?: ${orderByTypeName} }, ${rowTypeName}[]>(keys => {

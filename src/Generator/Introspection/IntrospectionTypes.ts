@@ -13,7 +13,12 @@ export interface Introspection {
     getBackwardRelations(table: string): Promise<RelationDefinition[]>;
     getSchemaTables(): Promise<string[]>;
     getEnumTypesForTable(table: string): Promise<EnumDefinitions>;
-    getTsTypeForColumn(tableName: string, columnName: string, dbType: string, customTypes: EnumDefinitions): ColumnType;
+    getTsTypeForColumn(
+        tableName: string,
+        columnName: string,
+        dbType: string,
+        customTypes: EnumDefinitions,
+    ): ColumnType;
 }
 
 export interface TableDefinition {

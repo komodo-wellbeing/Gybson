@@ -18,7 +18,10 @@ export class TableTypeBuilder {
      * Get the type names for a table
      * @param params
      */
-    public static typeNamesForTable(params: { tableName: string; rowTypeSuffix?: string }): TableTypeNames {
+    public static typeNamesForTable(params: {
+        tableName: string;
+        rowTypeSuffix?: string;
+    }): TableTypeNames {
         const { tableName, rowTypeSuffix } = params;
         return {
             rowTypeName: `${tableName}${rowTypeSuffix || 'Row'}`,
@@ -105,7 +108,10 @@ export class TableTypeBuilder {
      * Build row type for table with all non-required insert values optional
      * @param params
      */
-    public static buildRequiredRowType(params: { table: TableDefinition; requiredRowTypeName: string }) {
+    public static buildRequiredRowType(params: {
+        table: TableDefinition;
+        requiredRowTypeName: string;
+    }) {
         const { table, requiredRowTypeName } = params;
         return `
             export interface ${requiredRowTypeName} {
@@ -128,7 +134,10 @@ export class TableTypeBuilder {
      * Build a boolean map of table columns
      * @param params
      */
-    public static buildColumnMapType(params: { columnMapTypeName: string; columns: TableDefinition }) {
+    public static buildColumnMapType(params: {
+        columnMapTypeName: string;
+        columns: TableDefinition;
+    }) {
         const { columnMapTypeName, columns } = params;
         return `
             export interface ${columnMapTypeName} {
@@ -144,7 +153,10 @@ export class TableTypeBuilder {
      * Build the relation filter type for a table
      * @param params
      */
-    public static buildRelationFilterType(params: { whereTypeName: string; relationFilterTypeName: string }) {
+    public static buildRelationFilterType(params: {
+        whereTypeName: string;
+        relationFilterTypeName: string;
+    }) {
         const { whereTypeName, relationFilterTypeName } = params;
         return `
             export interface ${relationFilterTypeName} {

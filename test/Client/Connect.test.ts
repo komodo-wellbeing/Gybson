@@ -14,7 +14,7 @@ describe('Connect', () => {
     });
     it('Can initialise a connection to MySQL', async () => {
         await Gybson.init({
-            client: 'mysql',
+            client: 'mysql2',
             connection: {
                 host: 'localhost',
                 port: 3306,

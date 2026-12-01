@@ -6,7 +6,9 @@ export class CardinalityResolver {
      * Get the primary key from a tables keys
      * @param constraints in the table
      */
-    public static primaryKey(constraints: ConstraintDefinition[]): ConstraintDefinition | undefined {
+    public static primaryKey(
+        constraints: ConstraintDefinition[],
+    ): ConstraintDefinition | undefined {
         const pks = constraints.filter((k) => k.constraintType === 'PRIMARY KEY');
         return pks[0] !== undefined ? pks[0] : undefined;
     }
@@ -49,17 +51,21 @@ export class CardinalityResolver {
             }
         } else if (constraintA.columnNames.length === 2) {
             const [a, b] = constraintA.columnNames;
-            combos.push(
-                new Set([a]),
-                new Set<string>([b]),
-            );
+            combos.push(new Set([a]), new Set<string>([b]));
             for (const column of constraintB.columnNames) {
                 combos.push(new Set([a, column]), new Set([b, column]));
             }
         } else if (constraintA.columnNames.length > 2) {
             // limited to 3 part PK for reasonable efficiency)
             const [a, b, c] = constraintA.columnNames;
-            combos.push(new Set([a]), new Set([b]), new Set([c]), new Set([a, b]), new Set([a, c]), new Set([b, c]));
+            combos.push(
+                new Set([a]),
+                new Set([b]),
+                new Set([c]),
+                new Set([a, b]),
+                new Set([a, c]),
+                new Set([b, c]),
+            );
             for (const column of constraintB.columnNames) {
                 combos.push(new Set([a, column]), new Set([b, column]), new Set([c, column]));
             }
@@ -75,7 +81,9 @@ export class CardinalityResolver {
         // permute key column combinations up to length 3.
         // use Set comparison to check if in unique constraints.
 
-        const uniqueCombos = this.getUniqueKeyCombinations(constraints).map((combo) => new Set(combo));
+        const uniqueCombos = this.getUniqueKeyCombinations(constraints).map(
+            (combo) => new Set(combo),
+        );
 
         // build key permutations
         const permutations: Set<string>[] = [];

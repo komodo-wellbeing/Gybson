@@ -1,7 +1,11 @@
 import { Introspection, TableDefinition } from './IntrospectionTypes';
-import { ColumnDefinition, Comparable, RelationDefinition, TableSchemaDefinition } from '../../TypeTruth/TypeTruth';
+import {
+    ColumnDefinition,
+    Comparable,
+    RelationDefinition,
+    TableSchemaDefinition,
+} from '../../TypeTruth/TypeTruth';
 import { CardinalityResolver } from './CardinalityResolver';
-import _ from 'lodash';
 
 /**
  * Build a js schema that describes the table and relationships
@@ -50,7 +54,8 @@ export class TableSchemaBuilder {
         for (let other_relation of relations) {
             if (other_relation.toTable === relation.toTable) relationCount += 1;
         }
-        if (relationCount > 1) relation.alias = `${relation.joins[0].toColumn.replace('_id', '')}_${relation.toTable}`;
+        if (relationCount > 1)
+            relation.alias = `${relation.joins[0].toColumn.replace('_id', '')}_${relation.toTable}`;
         // handle any column conflicts
         if (columns[relation.alias]) relation.alias += '_';
         return relation;
@@ -71,7 +76,8 @@ export class TableSchemaBuilder {
                 candidate = column;
             }
         }
-        if (candidate?.tsType === Comparable.boolean || candidate?.tsType === Comparable.Date) return candidate;
+        if (candidate?.tsType === Comparable.boolean || candidate?.tsType === Comparable.Date)
+            return candidate;
         return null;
     }
 
@@ -86,7 +92,8 @@ export class TableSchemaBuilder {
         const constraints = await this.introspection.getTableConstraints(this.tableName);
 
         const uniqueKeyCombinations = CardinalityResolver.getUniqueKeyCombinations(constraints);
-        const nonUniqueKeyCombinations = CardinalityResolver.getNonUniqueKeyCombinations(constraints);
+        const nonUniqueKeyCombinations =
+            CardinalityResolver.getNonUniqueKeyCombinations(constraints);
 
         const softDelete = TableSchemaBuilder.getSoftDeleteColumn(columns);
 
@@ -96,7 +103,9 @@ export class TableSchemaBuilder {
             uniqueKeyCombinations,
             nonUniqueKeyCombinations,
             relations: [
-                ...forwardRelations.map((r) => TableSchemaBuilder.aliasForwardRelationship(r, columns)),
+                ...forwardRelations.map((r) =>
+                    TableSchemaBuilder.aliasForwardRelationship(r, columns),
+                ),
                 ...backwardRelations.map((r) =>
                     TableSchemaBuilder.aliasBackwardRelationship(r, columns, backwardRelations),
                 ),

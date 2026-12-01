@@ -1,11 +1,9 @@
-import Knex = require('knex');
-import { attachOnDuplicateUpdate } from './lib/knex.duplicate.key';
-import { attachOnConflictUpdate } from './lib/knex.conflict';
+import { knex as createKnex, Knex } from 'knex';
+import { attachUpsertExtensions } from './lib/knex.upsert';
 import { buildLogger, LogLevel } from './lib/logging';
 import { ConnectionOptions } from 'tls';
 
-attachOnDuplicateUpdate();
-attachOnConflictUpdate();
+attachUpsertExtensions();
 
 //
 // INTERNAL USE
@@ -13,7 +11,7 @@ attachOnConflictUpdate();
 export { SQLQueryBuilder } from './QueryBuilders/SQLQueryBuilder';
 export * from '../TypeTruth/TypeTruth';
 
-const state: { knex: Knex<any, unknown[]> | undefined; engine: 'pg' | 'mysql' } = {
+const state: { knex: Knex<any, unknown[]> | undefined; engine: 'pg' | 'mysql' | 'mysql2' } = {
     knex: undefined,
     engine: 'pg',
 };
@@ -58,6 +56,8 @@ export interface MYSQLConnection {
     flags?: string;
     ssl?: string;
     decimalNumbers?: boolean;
+    // mysql2 only: return JSON columns as strings, as the mysql driver did
+    jsonStrings?: boolean;
 }
 
 export interface PostgresConnection {
@@ -75,7 +75,7 @@ export interface PostgresConnection {
 }
 
 const init = (config: {
-    client: 'mysql' | 'pg';
+    client: 'mysql' | 'mysql2' | 'pg';
     connection?: MYSQLConnection | PostgresConnection;
     options?: GybsonConfig;
 }) => {
@@ -84,7 +84,7 @@ const init = (config: {
     };
     const logger = buildLogger(useConfig);
 
-    state.knex = Knex({
+    state.knex = createKnex({
         client: config.client,
         connection: config.connection,
     });
@@ -92,8 +92,10 @@ const init = (config: {
     logger.info('Initialising Gybson...');
 };
 
-const close = () => {
-    if (state.knex) state.knex.destroy();
+const close = async () => {
+    const db = state.knex;
+    state.knex = undefined;
+    if (db) await db.destroy();
     console.log('Gybson connection closed');
 };
 

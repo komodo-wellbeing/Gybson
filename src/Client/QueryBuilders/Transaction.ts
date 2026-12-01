@@ -1,5 +1,6 @@
 import { knex } from '../index';
-import { Transaction } from 'knex';
+import { Knex } from 'knex';
+type Transaction = Knex.Transaction;
 
 /**
  * Run a function as a transaction

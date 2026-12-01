@@ -1,4 +1,5 @@
-import { QueryBuilder } from 'knex';
+import { Knex } from 'knex';
+type QueryBuilder = Knex.QueryBuilder;
 import {
     RelationFilters,
     Combiners,
@@ -7,7 +8,6 @@ import {
     RelationDefinition,
     DatabaseSchema,
 } from '../../TypeTruth/TypeTruth';
-import { knex } from '../index';
 
 export class WhereResolver {
     /**
@@ -24,7 +24,12 @@ export class WhereResolver {
      * @param builder
      * @param tableAlias
      */
-    private static resolveWhereLeaf(column: string, value: any, builder: QueryBuilder, tableAlias: string) {
+    private static resolveWhereLeaf(
+        column: string,
+        value: any,
+        builder: QueryBuilder,
+        tableAlias: string,
+    ) {
         const valueType: string = typeof value;
         const columnAlias = `${tableAlias}.${column}`;
         // @ts-ignore - can't index enum
@@ -91,7 +96,10 @@ export class WhereResolver {
      * @param alias
      * @param relations
      */
-    private static getRelationFromAlias(alias: string, relations: RelationDefinition[]): RelationDefinition | null {
+    private static getRelationFromAlias(
+        alias: string,
+        relations: RelationDefinition[],
+    ): RelationDefinition | null {
         for (let relation of relations) {
             if (relation.alias === alias) return relation;
         }
@@ -197,7 +205,9 @@ export class WhereResolver {
                                     // join the child table in a correlated sub-query for exists
                                     this.select(`${childTableAlias}.*`).from(aliasClause);
                                     for (let { toColumn, fromColumn } of joins) {
-                                        this.whereRaw(`${childTableAlias}.${toColumn} = ${tableAlias}.${fromColumn}`);
+                                        this.whereRaw(
+                                            `${childTableAlias}.${toColumn} = ${tableAlias}.${fromColumn}`,
+                                        );
                                     }
                                     // resolve for child table
                                     resolveWhere({
@@ -214,7 +224,9 @@ export class WhereResolver {
                                     // join the child table in a correlated sub-query for exists
                                     this.select(`${childTableAlias}.*`).from(aliasClause);
                                     for (let { toColumn, fromColumn } of joins) {
-                                        this.whereRaw(`${childTableAlias}.${toColumn} = ${tableAlias}.${fromColumn}`);
+                                        this.whereRaw(
+                                            `${childTableAlias}.${toColumn} = ${tableAlias}.${fromColumn}`,
+                                        );
                                     }
                                     // resolve for child table
                                     resolveWhere({
@@ -233,7 +245,9 @@ export class WhereResolver {
                                     // join the child table in a correlated sub-query for exists
                                     this.select(`${childTableAlias}.*`).from(aliasClause);
                                     for (let { toColumn, fromColumn } of joins) {
-                                        this.whereRaw(`${childTableAlias}.${toColumn} = ${tableAlias}.${fromColumn}`);
+                                        this.whereRaw(
+                                            `${childTableAlias}.${toColumn} = ${tableAlias}.${fromColumn}`,
+                                        );
                                     }
                                     const negation = {
                                         NOT: [clause],
@@ -255,7 +269,13 @@ export class WhereResolver {
                 }
             }
         };
-        resolveWhere({ subQuery: where, builder: queryBuilder, depth: 1, table: tableName, tableAlias: tableAlias });
+        resolveWhere({
+            subQuery: where,
+            builder: queryBuilder,
+            depth: 1,
+            table: tableName,
+            tableAlias: tableAlias,
+        });
         return queryBuilder;
     }
 }

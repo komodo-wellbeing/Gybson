@@ -1,4 +1,4 @@
-import * as Knex from 'knex';
+import { Knex } from 'knex';
 
 export const migrateDb = async (knex: Knex, pg = false) => {
     await knex.schema.dropTableIfExists('team_members_positions');
@@ -57,6 +57,7 @@ export const migrateDb = async (knex: Knex, pg = false) => {
     await knex.schema.createTable('teams', (table) => {
         table.increments('team_id').unsigned().primary();
         table.string('name', 400).notNullable();
+        table.json('settings');
         table.boolean('deleted').defaultTo(false);
     });
 

@@ -7,7 +7,7 @@ import {
     RelationDefinition,
 } from '../../TypeTruth/TypeTruth';
 import _ from 'lodash';
-import Knex = require('knex');
+import { Knex } from 'knex';
 
 export class PostgresIntrospection implements Introspection {
     private readonly schemaName: string;
@@ -78,7 +78,7 @@ export class PostgresIntrospection implements Introspection {
                 return NonComparable.ArrayObj;
             case '_timestamptz':
                 return NonComparable.ArrayDate;
-            default:
+            default: {
                 const possibleEnum = PostgresIntrospection.getEnumName(tableName, dbType);
                 if (customTypes[possibleEnum]) {
                     return possibleEnum;
@@ -88,6 +88,7 @@ export class PostgresIntrospection implements Introspection {
                     );
                     return NonComparable.any;
                 }
+            }
         }
     }
 
@@ -123,7 +124,7 @@ export class PostgresIntrospection implements Introspection {
         const enumRows = _.groupBy(rows, (r) => r.oid);
 
         let enums: EnumDefinitions = {};
-        for (let [oid, values] of Object.entries(enumRows)) {
+        for (const values of Object.values(enumRows)) {
             const [{ enum_name }] = values;
             const enumName = PostgresIntrospection.getEnumName(tableName, enum_name);
             enums[enumName] = {
@@ -140,7 +141,10 @@ export class PostgresIntrospection implements Introspection {
      * @param tableName
      * @param enumTypes
      */
-    public async getTableTypes(tableName: string, enumTypes: EnumDefinitions): Promise<TableDefinition> {
+    public async getTableTypes(
+        tableName: string,
+        enumTypes: EnumDefinitions,
+    ): Promise<TableDefinition> {
         let tableDefinition: TableDefinition = {};
 
         const tableColumns = await this.knex('information_schema.columns')
@@ -183,7 +187,10 @@ export class PostgresIntrospection implements Introspection {
                 this.andOn('key_usage.table_name', '=', 'constraints.table_name');
             })
 
-            .where({ 'key_usage.table_name': tableName, 'key_usage.table_schema': this.schemaName });
+            .where({
+                'key_usage.table_name': tableName,
+                'key_usage.table_schema': this.schemaName,
+            });
 
         // group by constraint name
         const columnMap = _.groupBy(rows, (k) => k.constraint_name);
@@ -236,7 +243,8 @@ export class PostgresIntrospection implements Introspection {
         // group by constraint name to capture multiple relations to same table
         let relations: { [constraintName: string]: RelationDefinition } = {};
         result.rows.forEach((row) => {
-            const { column_name, referenced_table_name, referenced_column_name, constraint_name } = row;
+            const { column_name, referenced_table_name, referenced_column_name, constraint_name } =
+                row;
             if (referenced_table_name == null || referenced_column_name == null) return;
 
             if (!relations[constraint_name])

@@ -70,6 +70,24 @@ describe('FindMany', () => {
                     }),
                 );
             });
+            it('Rejects an object or array as an equals value', async () => {
+                const message = 'The values in where clause must not be object or array';
+                await expect(
+                    gybson.Users.findMany({ where: { user_id: { equals: [ids.user1Id, 2] as any } } }),
+                ).rejects.toThrow(message);
+                await expect(
+                    gybson.Users.findMany({ where: { user_id: { equals: { a: 1 } as any } } }),
+                ).rejects.toThrow(message);
+            });
+            it('Rejects an object or array as a not value', async () => {
+                await expect(
+                    gybson.Users.findMany({ where: { user_id: { not: [ids.user1Id] as any } } }),
+                ).rejects.toThrow('The values in where clause must not be object or array');
+            });
+            it('Returns no rows for an empty in list', async () => {
+                const find = await gybson.Users.findMany({ where: { user_id: { in: [] } } });
+                expect(find).toEqual([]);
+            });
             it('Can filter by column not equals', async () => {
                 const find = await gybson.Users.findMany({
                     where: {
@@ -625,10 +643,10 @@ describe('FindMany', () => {
             });
         });
         it('Can nest clauses', async () => {
-            const p1 = await seedPost(gybson, { message: 'happy', author_id: ids.user1Id, rating_average: 8 });
-            const p2 = await seedPost(gybson, { message: 'hip', author_id: ids.user1Id, rating_average: 3 });
-            const p3 = await seedPost(gybson, { message: 'hipper', author_id: ids.user1Id, rating_average: 5 });
-            const find = await gybson.Posts.findMany({
+            await seedPost(gybson, { message: 'happy', author_id: ids.user1Id, rating_average: 8 });
+            await seedPost(gybson, { message: 'hip', author_id: ids.user1Id, rating_average: 3 });
+            await seedPost(gybson, { message: 'hipper', author_id: ids.user1Id, rating_average: 5 });
+            await gybson.Posts.findMany({
                 where: {
                     OR: [
                         {
@@ -736,9 +754,9 @@ describe('FindMany', () => {
     describe('paginate', () => {
         it('Can paginate rows by offset limit', async () => {
             const u = await seedUser(gybson);
-            const p1 = await seedPost(gybson, { author_id: u, message: 'a', author: 'c' });
+            await seedPost(gybson, { author_id: u, message: 'a', author: 'c' });
             const p2 = await seedPost(gybson, { author_id: u, message: 'b', author: 'b' });
-            const p3 = await seedPost(gybson, { author_id: u, message: 'c', author: 'b' });
+            await seedPost(gybson, { author_id: u, message: 'c', author: 'b' });
             const posts = await gybson.Posts.findMany({
                 where: {
                     author_id: u,
@@ -760,7 +778,7 @@ describe('FindMany', () => {
         });
         it('Can paginate rows by forward cursor', async () => {
             const u = await seedUser(gybson);
-            const p1 = await seedPost(gybson, { author_id: u, message: 'a', author: 'c' });
+            await seedPost(gybson, { author_id: u, message: 'a', author: 'c' });
             const p2 = await seedPost(gybson, { author_id: u, message: 'b', author: 'b' });
             const p3 = await seedPost(gybson, { author_id: u, message: 'c', author: 'b' });
             const posts = await gybson.Posts.findMany({
@@ -791,7 +809,7 @@ describe('FindMany', () => {
             const u = await seedUser(gybson);
             const p1 = await seedPost(gybson, { author_id: u, message: 'a', author: 'c' });
             const p2 = await seedPost(gybson, { author_id: u, message: 'b', author: 'b' });
-            const p3 = await seedPost(gybson, { author_id: u, message: 'c', author: 'b' });
+            await seedPost(gybson, { author_id: u, message: 'c', author: 'b' });
             const posts = await gybson.Posts.findMany({
                 where: {
                     author_id: u,
@@ -819,8 +837,8 @@ describe('FindMany', () => {
         it('Can paginate rows by multi-part cursor', async () => {
             const u = await seedUser(gybson);
             const p1 = await seedPost(gybson, { author_id: u, message: 'a', author: 'a' });
-            const p2 = await seedPost(gybson, { author_id: u, message: 'b', author: 'b' });
-            const p3 = await seedPost(gybson, { author_id: u, message: 'c', author: 'b' });
+            await seedPost(gybson, { author_id: u, message: 'b', author: 'b' });
+            await seedPost(gybson, { author_id: u, message: 'c', author: 'b' });
             const posts = await gybson.Posts.findMany({
                 where: {
                     author_id: u,

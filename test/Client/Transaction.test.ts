@@ -3,7 +3,7 @@ import gybsonRefresh, { Gybson } from '../Gen';
 import { closeConnection } from '../Setup/build-test-db';
 import gybInit, { LogLevel, transaction } from '../../src/Client';
 import faker from 'faker';
-import { Transaction } from 'knex';
+import { Knex } from 'knex';
 import { buildDBSchemas } from '../Setup/build-test-db';
 
 describe('Transaction', () => {
@@ -28,7 +28,7 @@ describe('Transaction', () => {
     });
     describe('Insert multiple rows', () => {
         it('Can insert multiple rows as a transaction', async () => {
-            const result = await transaction(async (trx: Transaction) => {
+            const result = await transaction(async (trx: Knex.Transaction) => {
                 const userId = await gybson.Users.insert({
                     transact: trx,
                     values: {
@@ -39,7 +39,7 @@ describe('Transaction', () => {
                         password: 'my password',
                     },
                 });
-                const tm = await gybson.TeamMembers.insert({
+                await gybson.TeamMembers.insert({
                     transact: trx,
                     values: {
                         user_id: userId,
@@ -63,7 +63,7 @@ describe('Transaction', () => {
                 const users = await gybson.Users.findMany({});
                 const numUsers = users.length;
                 await expect(
-                    transaction(async (trx: Transaction) => {
+                    transaction(async (trx: Knex.Transaction) => {
                         const userId = await gybson.Users.insert({
                             transact: trx,
                             values: {
@@ -75,7 +75,7 @@ describe('Transaction', () => {
                             },
                         });
                         // non existing team_id will fail
-                        const tm = await gybson.TeamMembers.insert({
+                        await gybson.TeamMembers.insert({
                             transact: trx,
                             values: {
                                 user_id: userId,
@@ -92,7 +92,7 @@ describe('Transaction', () => {
         });
         describe('Query support', () => {
             it('Can transact insert, upsert, soft-delete, update', async () => {
-                await transaction(async (trx: Transaction) => {
+                await transaction(async (trx: Knex.Transaction) => {
                     await gybson.Users.insert({
                         transact: trx,
                         values: {

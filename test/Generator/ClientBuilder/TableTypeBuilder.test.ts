@@ -55,7 +55,7 @@ describe('TableTypeBuilder', () => {
                 relations,
                 gybsonLibPath: 'gybson',
             });
-            const formatted = format(imports, { parser: 'typescript', ...prettier });
+            const formatted = await format(imports, { parser: 'typescript', ...prettier });
 
             expect(formatted).toEqual(
                 `import {
@@ -82,7 +82,7 @@ import { team_membersRelationFilter } from './TeamMembers';
         it('Generates the enum types for the table', async (): Promise<void> => {
             const enums = await intro.getEnumTypesForTable('users');
             const result = TableTypeBuilder.buildEnumTypes({ enums });
-            const formatted = format(result, { parser: 'typescript', ...prettier });
+            const formatted = await format(result, { parser: 'typescript', ...prettier });
 
             expect(formatted).toEqual(
                 `export type users_permissions = 'ADMIN' | 'USER';
@@ -96,20 +96,20 @@ export type users_subscription_level = 'BRONZE' | 'GOLD' | 'SILVER';
             const enums = await intro.getEnumTypesForTable('users');
             const columns = await intro.getTableTypes('users', enums);
             const result = TableTypeBuilder.buildRowType({ table: columns, rowTypeName: 'usersRow' });
-            const formatted = format(result, { parser: 'typescript', ...prettier });
+            const formatted = await format(result, { parser: 'typescript', ...prettier });
 
             expect(formatted).toEqual(
                 `export interface usersRow {
-    user_id: number;
     best_friend_id: number | null;
+    deleted_at: Date | null;
     email: string;
     first_name: string | null;
     last_name: string | null;
     password: string;
-    token: string | null;
     permissions: users_permissions | null;
     subscription_level: users_subscription_level | null;
-    deleted_at: Date | null;
+    token: string | null;
+    user_id: number;
 }
 `,
             );
@@ -120,20 +120,20 @@ export type users_subscription_level = 'BRONZE' | 'GOLD' | 'SILVER';
             const enums = await intro.getEnumTypesForTable('users');
             const columns = await intro.getTableTypes('users', enums);
             const result = TableTypeBuilder.buildColumnMapType({ columns, columnMapTypeName: 'usersColumnMap' });
-            const formatted = format(result, { parser: 'typescript', ...prettier });
+            const formatted = await format(result, { parser: 'typescript', ...prettier });
 
             expect(formatted).toEqual(
                 `export interface usersColumnMap {
-    user_id: boolean;
     best_friend_id: boolean;
+    deleted_at: boolean;
     email: boolean;
     first_name: boolean;
     last_name: boolean;
     password: boolean;
-    token: boolean;
     permissions: boolean;
     subscription_level: boolean;
-    deleted_at: boolean;
+    token: boolean;
+    user_id: boolean;
 }
 `,
             );
@@ -145,7 +145,7 @@ export type users_subscription_level = 'BRONZE' | 'GOLD' | 'SILVER';
                 whereTypeName: 'usersWhere',
                 relationFilterTypeName: 'usersRelationFilter',
             });
-            const formatted = format(result, { parser: 'typescript', ...prettier });
+            const formatted = await format(result, { parser: 'typescript', ...prettier });
 
             expect(formatted).toEqual(
                 `export interface usersRelationFilter {
@@ -163,18 +163,18 @@ export type users_subscription_level = 'BRONZE' | 'GOLD' | 'SILVER';
             const enums = await intro.getEnumTypesForTable('posts');
             const columns = await intro.getTableTypes('posts', enums);
             const result = TableTypeBuilder.buildWhereType({ columns, relations, whereTypeName: 'postsWhere' });
-            const formatted = format(result, { parser: 'typescript', ...prettier });
+            const formatted = await format(result, { parser: 'typescript', ...prettier });
 
             expect(formatted).toEqual(
                 `export interface postsWhere {
-    post_id?: number | NumberWhere;
     author?: string | StringWhere;
     author_id?: number | NumberWhere;
     co_author?: number | NumberWhereNullable | null;
-    message?: string | StringWhere;
-    rating_average?: number | NumberWhereNullable | null;
     created?: Date | DateWhereNullable | null;
     deleted?: boolean | BooleanWhereNullable | null;
+    message?: string | StringWhere;
+    post_id?: number | NumberWhere;
+    rating_average?: number | NumberWhereNullable | null;
 
     AND?: Enumerable<postsWhere>;
     OR?: Enumerable<postsWhere>;
@@ -193,18 +193,18 @@ export type users_subscription_level = 'BRONZE' | 'GOLD' | 'SILVER';
             const enums = await intro.getEnumTypesForTable('posts');
             const columns = await intro.getTableTypes('posts', enums);
             const result = TableTypeBuilder.buildOrderType({ orderByTypeName: 'postsOrderBy', columns });
-            const formatted = format(result, { parser: 'typescript', ...prettier });
+            const formatted = await format(result, { parser: 'typescript', ...prettier });
 
             expect(formatted).toEqual(
                 `export type postsOrderBy = {
-    post_id?: Order;
     author?: Order;
     author_id?: Order;
     co_author?: Order;
-    message?: Order;
-    rating_average?: Order;
     created?: Order;
     deleted?: Order;
+    message?: Order;
+    post_id?: Order;
+    rating_average?: Order;
 };
 `,
             );
@@ -216,7 +216,7 @@ export type users_subscription_level = 'BRONZE' | 'GOLD' | 'SILVER';
                 paginationTypeName: 'postsPaginate',
                 rowTypeName: 'postsDTO',
             });
-            const formatted = format(result, { parser: 'typescript', ...prettier });
+            const formatted = await format(result, { parser: 'typescript', ...prettier });
 
             expect(formatted).toEqual(
                 `export interface postsPaginate {

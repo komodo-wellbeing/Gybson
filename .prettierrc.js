@@ -1,7 +1,8 @@
-module.exports =  {
-    semi:  true,
-    trailingComma:  'all',
-    singleQuote:  true,
-    printWidth:  120,
-    tabWidth:  4,
+// Same as komodo-auth and komodo-backend
+module.exports = {
+    semi: true,
+    trailingComma: 'all',
+    singleQuote: true,
+    printWidth: 100,
+    tabWidth: 4,
 };

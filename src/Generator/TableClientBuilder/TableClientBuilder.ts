@@ -25,14 +25,21 @@ export class TableClientBuilder {
      *
      * @param params
      */
-    public constructor(params: { table: string; schema: TableSchemaDefinition; options: BuilderOptions }) {
+    public constructor(params: {
+        table: string;
+        schema: TableSchemaDefinition;
+        options: BuilderOptions;
+    }) {
         const { table, options, schema } = params;
         this.entityName = PascalCase(table);
         this.schema = schema;
         this.tableName = table;
         this.className = `${this.entityName}`;
         this.options = options;
-        this.typeNames = TableTypeBuilder.typeNamesForTable({ tableName: table, rowTypeSuffix: options.rowTypeSuffix });
+        this.typeNames = TableTypeBuilder.typeNamesForTable({
+            tableName: table,
+            rowTypeSuffix: options.rowTypeSuffix,
+        });
     }
 
     private get softDeleteColumn() {

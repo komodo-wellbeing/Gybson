@@ -7,7 +7,7 @@ import {
     NonComparable,
     RelationDefinition,
 } from '../../TypeTruth/TypeTruth';
-import Knex = require('knex');
+import { Knex } from 'knex';
 import _ from 'lodash';
 
 export class MySQLIntrospection implements Introspection {
@@ -72,7 +72,7 @@ export class MySQLIntrospection implements Introspection {
             case 'varbinary':
             case 'bit':
                 return NonComparable.Buffer;
-            default:
+            default: {
                 const possibleEnum = MySQLIntrospection.getEnumName(tableName, columnName);
                 if (customTypes[possibleEnum]) {
                     return possibleEnum;
@@ -82,6 +82,7 @@ export class MySQLIntrospection implements Introspection {
                     );
                     return NonComparable.any;
                 }
+            }
         }
     }
 
@@ -110,18 +111,27 @@ export class MySQLIntrospection implements Introspection {
         let enums: { [enumName: string]: EnumDefinition } = {};
 
         const rawEnumRecords = await this.knex('information_schema.columns')
-            .select({ table_name: 'table_name', column_name: 'column_name', column_type: 'column_type' })
+            .select({
+                table_name: 'table_name',
+                column_name: 'column_name',
+                column_type: 'column_type',
+            })
             .whereIn('data_type', ['enum', 'set'])
             .where({ table_schema: this.schemaName, table_name: tableName });
 
-        rawEnumRecords.forEach((enumItem: { table_name: string; column_name: string; column_type: string }) => {
-            const enumName = MySQLIntrospection.getEnumName(enumItem.table_name, enumItem.column_name);
-            enums[enumName] = {
-                columnName: enumItem.column_name,
-                enumName,
-                values: MySQLIntrospection.parseMysqlEnumeration(enumItem.column_type).sort(),
-            };
-        });
+        rawEnumRecords.forEach(
+            (enumItem: { table_name: string; column_name: string; column_type: string }) => {
+                const enumName = MySQLIntrospection.getEnumName(
+                    enumItem.table_name,
+                    enumItem.column_name,
+                );
+                enums[enumName] = {
+                    columnName: enumItem.column_name,
+                    enumName,
+                    values: MySQLIntrospection.parseMysqlEnumeration(enumItem.column_type).sort(),
+                };
+            },
+        );
         return enums;
     }
 
@@ -130,7 +140,10 @@ export class MySQLIntrospection implements Introspection {
      * @param tableName
      * @param enumTypes
      */
-    public async getTableTypes(tableName: string, enumTypes: EnumDefinitions): Promise<TableDefinition> {
+    public async getTableTypes(
+        tableName: string,
+        enumTypes: EnumDefinitions,
+    ): Promise<TableDefinition> {
         let tableDefinition: TableDefinition = {};
 
         const tableColumns = await this.knex('information_schema.columns')
@@ -182,7 +195,10 @@ export class MySQLIntrospection implements Introspection {
                 this.andOn('key_usage.table_name', '=', 'constraints.table_name');
             })
 
-            .where({ 'key_usage.table_name': tableName, 'key_usage.table_schema': this.schemaName });
+            .where({
+                'key_usage.table_name': tableName,
+                'key_usage.table_schema': this.schemaName,
+            });
 
         // group by constraint name
         const columnMap = _.groupBy(rows, (k) => k.constraint_name);
@@ -221,7 +237,8 @@ export class MySQLIntrospection implements Introspection {
         // group by constraint name to capture multiple relations to same table
         let relations: { [constraintName: string]: RelationDefinition } = {};
         rows.forEach((row) => {
-            const { column_name, referenced_table_name, referenced_column_name, constraint_name } = row;
+            const { column_name, referenced_table_name, referenced_column_name, constraint_name } =
+                row;
             if (referenced_table_name == null || referenced_column_name == null) return;
 
             if (!relations[constraint_name])

@@ -57,7 +57,7 @@ describe('Upsert', () => {
         });
         it('Updates specified fields on a subset of rows that conflict', async () => {
             // first post has conflict second doesn't
-            const postId = await gybson.Posts.upsert({
+            await gybson.Posts.upsert({
                 values: [
                     {
                         post_id: ids.post1Id,

@@ -8,8 +8,8 @@ import { usage } from 'yargs';
 import path from 'path';
 import { generate } from '../index';
 
-type client = 'mysql' | 'pg';
-const clients: ReadonlyArray<client> = ['mysql', 'pg'];
+type client = 'mysql2' | 'pg';
+const clients: ReadonlyArray<client> = ['mysql2', 'pg'];
 
 const args = usage('Usage: $0 <command> [options]')
     .options({
@@ -25,9 +25,11 @@ const args = usage('Usage: $0 <command> [options]')
     .default('config', 'gybson-config.json')
     .config('config', 'Configure using a json file')
     .command('generate', 'Generate database client')
-    .example('$0 generate', 'generate the client using a gybson-config.json file in the current directory') //     .demand('o')
+    .example(
+        '$0 generate',
+        'generate the client using a gybson-config.json file in the current directory',
+    ) //     .demand('o')
     .alias('h', 'help').argv;
-
 
 const run = async () => {
     try {
@@ -46,9 +48,9 @@ const run = async () => {
         const CURRENT = process.cwd();
         const GENERATED_DIR = path.join(CURRENT, outdir);
 
-        await generate(conn, GENERATED_DIR, 'gybson');
+        await generate(conn, GENERATED_DIR);
     } catch (e) {
-        console.error(e.message);
+        console.error((e as Error).message);
         console.log('Use: "gybson -h" to see help');
         process.exit(1);
     }
@@ -63,4 +65,3 @@ run()
         console.log('Use: "gybson -h" to see help');
         process.exit(1);
     });
-

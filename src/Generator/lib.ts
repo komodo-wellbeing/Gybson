@@ -2,7 +2,6 @@ import _ from 'lodash';
 import fs from 'fs-extra';
 import path from 'path';
 import { prettier } from './config';
-// @ts-ignore
 import { format } from 'prettier';
 
 export const PascalCase = (name: string): string => {
@@ -22,10 +21,9 @@ export async function writeTypescriptFile(content: string, directory: string, fi
         /* eslint-disable */
     `;
 
-    // append creates files if they don't exist - write overwrites contents
-    await fs.appendFile(path.join(directory, filename), '');
-    await fs.writeFile(
+    // outputFile creates missing parent directories
+    await fs.outputFile(
         path.join(directory, filename),
-        format(fileHeader + content, { parser: 'typescript', ...prettier }),
+        await format(fileHeader + content, { parser: 'typescript', ...prettier }),
     );
 }

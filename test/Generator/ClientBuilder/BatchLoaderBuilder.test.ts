@@ -1,15 +1,11 @@
-import { Introspection } from '../../../src/Generator/Introspection/IntrospectionTypes';
-import { buildDBSchemas, closeConnection, knex, schemaName } from '../../Setup/build-test-db';
+import { buildDBSchemas, closeConnection } from '../../Setup/build-test-db';
 import 'jest-extended';
 import { BatchLoaderBuilder } from '../../../src/Generator/TableClientBuilder/BatchLoaderBuilder';
-import {getIntrospection} from "../../Setup/test.env";
 
 describe('BatchLoaderBuilder', () => {
-    let intro: Introspection;
     beforeAll(
         async (): Promise<void> => {
             await buildDBSchemas();
-            intro = getIntrospection(knex(), schemaName);
         },
     );
     afterAll(async () => {

@@ -130,6 +130,23 @@ Query: {
 }
 ```
 
+### Upgrading to 0.9
+
+0.9 copies the runtime into `<outdir>/runtime`, and the generated clients import it from there instead of the `gybson` package. Initialise Gybson from that copy, or the clients throw `Gybson must be configured with a knex instance`:
+
+```typescript
+// before
+import Gybson, { LogLevel, transaction } from 'gybson';
+// after (outdir: src/db/Gybson)
+import Gybson, { LogLevel, transaction } from './Gybson/runtime/Client';
+```
+
+Then remove `gybson` from the app's dependencies, so nothing can import the old copy.
+
+-   The generator only supports the `mysql2` and `pg` clients. The runtime still accepts `mysql` if the app installs that driver.
+-   On `mysql2`, JSON columns come back parsed. Set `jsonStrings: true` in the connection to get strings, as the `mysql` driver returned.
+-   `close()` is async and resolves once the pool has shut down.
+
 ## Prior Art
 
 -   [Knex.JS](http://knexjs.org/) - Gybson is build on top of the Knex query builder.

@@ -9,6 +9,11 @@ import {
     DatabaseSchema,
 } from '../../TypeTruth/TypeTruth';
 
+// On a write (strict), a dropped filter widens it to more rows, up to the whole table
+const ignored = (strict: boolean, what: string) => {
+    if (strict) throw new Error(`${what}, so it would be ignored`);
+};
+
 export class WhereResolver {
     /**
      * Resolve a leaf where clause
@@ -23,20 +28,25 @@ export class WhereResolver {
      * @param value
      * @param builder
      * @param tableAlias
+     * @param strict - throw instead of skipping a value that adds no condition
      */
     private static resolveWhereLeaf(
         column: string,
         value: any,
         builder: QueryBuilder,
         tableAlias: string,
+        strict: boolean,
     ) {
         const valueType: string = typeof value;
         const columnAlias = `${tableAlias}.${column}`;
-        // @ts-ignore - can't index enum
-        if (Comparable[valueType]) {
+        const skipped = (why: string) => ignored(strict, `Where filter on ${column} ${why}`);
+        if (value === null) {
+            builder.whereNull(columnAlias);
+        } else if (valueType in Comparable || value instanceof Date) {
             // is a primitive so use equals clause
             builder.where(columnAlias, value);
         } else if (valueType === 'object') {
+            if (Object.keys(value).length === 0) skipped('has no operators');
             //is an object so need to work out operators for each
             for (let [operator, val] of Object.entries(value)) {
                 switch (operator) {
@@ -85,9 +95,12 @@ export class WhereResolver {
                         builder.where(columnAlias, 'like', `%${val}`);
                         break;
                     default:
+                        skipped(`has an unknown operator "${operator}"`);
                         break;
                 }
             }
+        } else {
+            skipped(`is ${valueType}`);
         }
     }
 
@@ -116,8 +129,11 @@ export class WhereResolver {
         schema: DatabaseSchema;
         tableName: string;
         tableAlias: string;
+        // writes: refuse any filter that would be skipped, and a where that adds no condition
+        strict?: boolean;
     }): QueryBuilder {
-        const { queryBuilder, where, schema, tableName, tableAlias } = params;
+        const { queryBuilder, where, schema, tableName, tableAlias, strict = false } = params;
+        const sqlBefore = strict ? queryBuilder.toSQL().sql : '';
 
         // Resolve each sub-clause recursively
         // Clause can be either a where-leaf, a combiner or a relation
@@ -134,11 +150,20 @@ export class WhereResolver {
                 const possibleRelation = this.getRelationFromAlias(field, schema[table].relations);
                 // @ts-ignore - not a combiner or a relation
                 if (!Combiners[field] && !possibleRelation) {
-                    WhereResolver.resolveWhereLeaf(field, value, builder, tableAlias);
+                    WhereResolver.resolveWhereLeaf(field, value, builder, tableAlias, strict);
                     continue;
                 }
                 // @ts-ignore - index enum
                 if (Combiners[field]) {
+                    // knex drops an empty group, which turns OR: [] (no rows) and NOT: [{}] (no rows) into
+                    // no condition. In strict mode every other key adds a condition or throws.
+                    if (!Array.isArray(value) || value.length === 0) {
+                        ignored(strict, `${field} has no clauses`);
+                    } else if (
+                        value.some((clause) => !clause || Object.keys(clause).length === 0)
+                    ) {
+                        ignored(strict, `${field} has an empty clause`);
+                    }
                     switch (field) {
                         case Combiners.AND:
                             builder.where(function () {
@@ -193,6 +218,10 @@ export class WhereResolver {
                 // TODO:- multiple relations at same query level breaks query - maybe just need a good error message?
                 //  TODO:- filter soft delete on relations?
                 if (possibleRelation) {
+                    if (!value || typeof value !== 'object' || Object.keys(value).length === 0) {
+                        ignored(strict, `Where filter on ${field} has no relation filters`);
+                        continue;
+                    }
                     const childTable = possibleRelation.toTable;
                     const childTableAlias = childTable + depth;
                     const aliasClause = `${childTable} as ${childTableAlias}`;
@@ -263,6 +292,10 @@ export class WhereResolver {
                                 });
                                 break;
                             default:
+                                ignored(
+                                    strict,
+                                    `Where filter on ${field} has an unknown relation filter "${relationFilter}"`,
+                                );
                                 break;
                         }
                     }
@@ -276,6 +309,10 @@ export class WhereResolver {
             table: tableName,
             tableAlias: tableAlias,
         });
+        // an empty where adds nothing. toSQL also runs the group callbacks, which knex defers, so their checks throw here
+        if (strict && queryBuilder.toSQL().sql === sqlBefore) {
+            throw new Error('Must have at least one where condition');
+        }
         return queryBuilder;
     }
 }

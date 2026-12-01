@@ -362,8 +362,6 @@ export abstract class SQLQueryBuilder<
     }) {
         const { where, transact, connection } = params;
         if (!this.hasSoftDelete) throw new Error(`Cannot soft delete for table: ${this.tableName}`);
-        if (Object.keys(where as object).length < 1)
-            throw new Error('Must have at least one where condition');
 
         const query = knex()(this.aliasedTable);
 
@@ -380,6 +378,7 @@ export abstract class SQLQueryBuilder<
             schema: this.schema,
             tableName: this.tableName,
             tableAlias: this.tableAlias,
+            strict: true,
         });
 
         if (transact) query.transacting(transact);
@@ -405,8 +404,6 @@ export abstract class SQLQueryBuilder<
             logger().warn(
                 `Running delete for table: "${this.tableName}" which has a soft delete column`,
             );
-        if (Object.keys(where as object).length < 1)
-            throw new Error('Must have at least one where condition');
 
         const query = knex()(this.tableName).del();
 
@@ -417,6 +414,7 @@ export abstract class SQLQueryBuilder<
             schema: this.schema,
             tableName: this.tableName,
             tableAlias: this.tableName,
+            strict: true,
         });
         if (connection) query.connection(driverConnection(connection));
         if (transact) query.transacting(transact);
@@ -439,8 +437,6 @@ export abstract class SQLQueryBuilder<
         const { values, transact, connection, where } = params;
         if (Object.keys(values as object).length < 1)
             throw new Error('Must have at least one updated column');
-        if (Object.keys(where as object).length < 1)
-            throw new Error('Must have at least one where condition');
 
         // @ts-ignore - PartialTblRow extends object
         // Note cannot use col aliases as PG does not support on update
@@ -452,6 +448,7 @@ export abstract class SQLQueryBuilder<
             schema: this.schema,
             tableName: this.tableName,
             tableAlias: this.tableAlias,
+            strict: true,
         });
         if (connection) query.connection(driverConnection(connection));
         if (transact) query.transacting(transact);

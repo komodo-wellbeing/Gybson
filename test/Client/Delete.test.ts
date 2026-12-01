@@ -1,6 +1,11 @@
 import { seed, SeedIds } from '../Setup/seed';
 import gybsonRefresh, { Gybson } from '../Gen';
-import { buildDBSchemas, closeConnection, closePoolConnection, getPoolConnection } from '../Setup/build-test-db';
+import {
+    buildDBSchemas,
+    closeConnection,
+    closePoolConnection,
+    getPoolConnection,
+} from '../Setup/build-test-db';
 import gybInit, { LogLevel } from '../../src/Client';
 import 'jest-extended';
 
@@ -8,12 +13,10 @@ describe('Delete', () => {
     let ids: SeedIds;
     let gybson: Gybson;
     let connection;
-    beforeAll(
-        async (): Promise<void> => {
-            connection = await buildDBSchemas();
-            await gybInit.init({ ...connection, options: { logLevel: LogLevel.debug } });
-        },
-    );
+    beforeAll(async (): Promise<void> => {
+        connection = await buildDBSchemas();
+        await gybInit.init({ ...connection, options: { logLevel: LogLevel.debug } });
+    });
     afterAll(async () => {
         await closeConnection();
         await gybInit.close();
@@ -25,6 +28,13 @@ describe('Delete', () => {
         ids = await seed(gybson);
     });
     describe('usage', () => {
+        it('Refuses a filter that would be ignored, and changes no rows', async () => {
+            const before = await gybson.Users.findMany({});
+            await expect(gybson.Users.delete({ where: { user_id: {} as any } })).rejects.toThrow(
+                'so it would be ignored',
+            );
+            expect(await gybson.Users.findMany({})).toEqual(before);
+        });
         it('Can delete using where filters', async () => {
             const post = await gybson.Posts.oneByPostId({ post_id: ids.post1Id });
             expect(post).toEqual(
